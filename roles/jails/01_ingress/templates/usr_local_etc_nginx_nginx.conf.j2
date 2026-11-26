@@ -50,7 +50,8 @@ http {
 
     server {
         server_name {{ route.host }};
-        http2 on;
+        #http2 on;
+        http2 off;  # nginx2root defense. Re-enable http2 with nginx version 1.31.9
 
         listen 443 ssl;
         listen [::]:443 ssl;
