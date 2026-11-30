@@ -1,5 +1,5 @@
 userland: "15.1-minimal-jail"
-immich_version: "v3.2.4"
+immich_version: "v3.4.2"
 
 # Changing the image version recreates the jail (see jail role), so images are
 # only ever extracted into a fresh clone.
