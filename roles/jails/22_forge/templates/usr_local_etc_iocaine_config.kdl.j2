@@ -1,7 +1,7 @@
 state-directory "/var/db/iocaine"
 
 http-server default {
-    bind "{{ jail_ips.forge }}:42069"
+    bind "0.0.0.0:42069"
     use handler-from=default metrics=metrics
 }
 
@@ -10,7 +10,7 @@ declare-handler default language=roto {
 }
 
 prometheus-server metrics {
-    bind "{{ jail_ips.forge }}:42042"
+    bind "0.0.0.0:42042"
     persist-path "/var/db/iocaine/qmk-metrics.json"
     persist-interval "1h"
 }
