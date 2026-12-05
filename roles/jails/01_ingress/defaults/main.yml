@@ -11,24 +11,26 @@ nullfs:
   - src: ingress_logs
     dst: /var/log/nginx
 
+ingress_upstream_keepalive: 64
+
 ingress_routes:
-  - { host: jan.systems, jail: homepage }
+  - { host: jan.systems, jail: homepage, presets: [keepalive] }
   - { host: jantuomi.fi, redirect: jan.systems }
   - { host: sydanviita.fi, redirect: jan.systems }
   - { host: aggro.jan.systems, jail: aggro }
   - { host: diddle.jan.systems, jail: diddle }
   - { host: spliit.jan.systems, jail: spliit }
-  - { host: freshrss.jan.systems, jail: freshrss }
+  - { host: freshrss.jan.systems, jail: freshrss, presets: [keepalive] }
   - { host: irc.jan.systems, jail: irc_thelounge, presets: [websocket] }
-  - { host: paste.jan.systems, jail: paste }
+  - { host: paste.jan.systems, jail: paste, presets: [keepalive] }
   - { host: leolalla.fi, jail: leolalla_fi }
   - { host: immich.jan.systems, jail: immich, presets: [large_body_size] }
   - { host: plex.jan.systems, jail: plex, port: 32400, presets: [streaming] }
   - { host: komga.jan.systems, jail: komga }
-  - { host: poudriere.jan.systems, jail: poudriere_repo }
-  - { host: forge.jan.systems, jail: forge }
-  - { host: marikajajan.fi, jail: marikajajan }
-  - { host: www.marikajajan.fi, jail: marikajajan }
+  - { host: poudriere.jan.systems, jail: poudriere_repo, presets: [keepalive] }
+  - { host: forge.jan.systems, jail: forge, presets: [keepalive] }
+  - { host: marikajajan.fi, jail: marikajajan, presets: [keepalive] }
+  - { host: www.marikajajan.fi, jail: marikajajan, presets: [keepalive] }
 
 cert_domains:
   - "jan.systems"
@@ -84,6 +86,10 @@ rc_conf: |
   dhcp6c_conf="/usr/local/etc/dhcp6c.conf"
 
 nginx_presets:
+  # Needs an upstream block with keepalive; the template generates it for routes using this preset
+  keepalive:
+    - "proxy_http_version 1.1"
+    - 'proxy_set_header Connection ""'
   websocket:
     - "proxy_http_version 1.1"
     - 'proxy_set_header Connection "Upgrade"'

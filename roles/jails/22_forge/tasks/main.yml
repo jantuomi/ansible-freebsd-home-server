@@ -217,6 +217,14 @@
     validate: /usr/local/sbin/nginx -t -c %s
   notify: Reload nginx
 
+- name: Create cgit cache directory
+  file:
+    path: /var/cache/cgit
+    state: directory
+    owner: www
+    group: www
+    mode: "0755"
+
 - name: Deploy cgitrc
   template:
     src: "{{ jail_role_dir }}/templates/usr_local_etc_cgitrc.j2"

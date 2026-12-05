@@ -6,6 +6,15 @@ footer=/usr/local/etc/cgit/footer.html
 
 virtual-root=/
 
+# Cache rendered pages. TTLs are in minutes (minimum 1), so pushes show up within a minute
+cache-root=/var/cache/cgit
+cache-size=2000
+cache-root-ttl=1
+cache-repo-ttl=1
+cache-dynamic-ttl=1
+cache-about-ttl=1
+cache-scanrc-ttl=1
+
 # Site settings
 root-title=forge.jan.systems
 root-desc=Jan's personal git repositories

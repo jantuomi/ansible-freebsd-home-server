@@ -38,6 +38,16 @@ http {
         }
     }
 
+    {% for route in ingress_routes if route.jail is defined and 'keepalive' in route.presets | default([]) -%}
+    {% for jail in jails if jail.name == route.jail %}
+    # Reuse upstream connections; otherwise every request burns an ephemeral port
+    upstream up_{{ route.host | replace('.', '_') }} {
+        server {{ jail_lan_cidr | ipv4_nth(jail.num + jail_lan_offset | int) }}{% if route.port is defined %}:{{ route.port }}{% endif %};
+        keepalive {{ ingress_upstream_keepalive }};
+    }
+    {% endfor %}
+    {% endfor %}
+
     {% for route in ingress_routes -%}
     server {
         listen 80;
@@ -82,7 +92,11 @@ http {
     {% if route.jail is defined -%}
     {% for jail in jails if jail.name == route.jail -%}
         location / {
+            {% if 'keepalive' in route.presets | default([]) -%}
+            proxy_pass http://up_{{ route.host | replace('.', '_') }};
+            {% else -%}
             proxy_pass http://{{ jail_lan_cidr | ipv4_nth(jail.num + jail_lan_offset | int) }}{% if route.port is defined %}:{{ route.port }}{% endif %};
+            {% endif -%}
             proxy_set_header Host $host;
             proxy_set_header X-Real-IP $remote_addr;
             proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;

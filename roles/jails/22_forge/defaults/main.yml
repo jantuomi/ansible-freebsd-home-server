@@ -54,5 +54,6 @@ rc_conf: |
   fcgiwrap_socket_group="www"
   fcgiwrap_user="www"
   fcgiwrap_group="www"
+  fcgiwrap_flags="-c 4"
   iocaine_user="iocaine"
   iocaine_group="iocaine"
