@@ -4,8 +4,8 @@ groups:
     type: vlogs
     interval: 30s
     rules:
-      # Application errors (500) and uncommon 5xx must not be hidden by
-      # the higher threshold for expected forge bot traffic.
+      # Application errors (500) and uncommon 5xx are reported separately from
+      # the gateway errors below.
       - alert: Nginx5xxResponse
         expr: >-
           _time:5m {host="pursotin",service="nginx",log_type="access"}
@@ -20,11 +20,11 @@ groups:
           summary: "NGINX returned {{ $labels.status }} on {{ $labels.vhost }}"
           description: "{{ $value }} HTTP {{ $labels.status }} responses in the last 5 minutes."
 
-      # A bad gateway on other vhosts can indicate a broken upstream.
+      # A bad gateway can indicate a broken upstream.
       - alert: NginxBadGateway
         expr: >-
           _time:5m {host="pursotin",service="nginx",log_type="access"}
-          status:=502 NOT vhost:="forge.jan.systems:443"
+          status:=502
           | stats by (vhost) count() as errors
           | filter errors:>0
         labels:
@@ -35,23 +35,8 @@ groups:
           summary: "NGINX returned 502 on {{ $labels.vhost }}"
           description: "{{ $value }} bad-gateway responses in the last 5 minutes."
 
-      # Temporarily disabled: forge bot traffic produces expected 502s.
-      # - alert: NginxForgeBadGateway
-      #   expr: >-
-      #     _time:5m {host="pursotin",service="nginx",log_type="access"}
-      #     status:=502 vhost:="forge.jan.systems:443"
-      #     | stats by (vhost) count() as errors
-      #     | filter errors:>50
-      #   labels:
-      #     severity: warning
-      #     instance: pursotin
-      #     resource: nginx
-      #   annotations:
-      #     summary: "NGINX returned excessive 502s on {{ $labels.vhost }}"
-      #     description: "{{ $value }} bad-gateway responses in the last 5 minutes (threshold: more than 50)."
-
-      # Unavailability (503) and upstream timeouts (504) are noteworthy even
-      # on forge; do not apply the bot-related 502 exception to them.
+      # Unavailability (503) and upstream timeouts (504) are noteworthy on
+      # every vhost.
       - alert: NginxUpstreamUnavailable
         expr: >-
           _time:5m {host="pursotin",service="nginx",log_type="access"}
