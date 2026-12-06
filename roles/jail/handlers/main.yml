@@ -2,4 +2,4 @@
   service:
     name: "{{ item }}"
     state: restarted
-  loop: "{{ services | default([]) }}"
+  loop: "{{ services | default([]) | normalize_services | selectattr('lifecycle', 'equalto', 'standard') | map(attribute='name') | list }}"

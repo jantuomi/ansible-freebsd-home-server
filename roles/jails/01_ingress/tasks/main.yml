@@ -9,6 +9,7 @@
     owner: root
     group: wheel
     mode: "0644"
+    validate: /sbin/pfctl -nf %s
   notify: Reload pf
 
 - name: Deploy nginx config
@@ -20,6 +21,15 @@
     mode: "0644"
   notify: Reload nginx
 
+- name: Deploy dhcp6c config
+  template:
+    src: "{{ jail_role_dir }}/templates/usr_local_etc_dhcp6c.conf.j2"
+    dest: /usr/local/etc/dhcp6c.conf
+    owner: root
+    group: wheel
+    mode: "0644"
+  notify: Restart dhcp6c
+
 - name: Check if TLS certs exist
   stat:
     path: "/usr/local/etc/letsencrypt/live/{{ cert_name }}"
@@ -30,6 +40,33 @@
   pause:
     prompt: "Run certbot manually in the ingress jail to obtain certs, then press Enter."
   when: is_prod and not (_certbot_certs.stat.exists | default(true))
+
+# Package installation is skipped in check mode, so pfctl may not exist yet.
+- name: Ensure PF is enabled without flushing live state
+  when:
+    - "'pf' in (services | default([]) | normalize_services | selectattr('lifecycle', 'equalto', 'custom') | map(attribute='name') | list)"
+    - not ansible_check_mode
+  block:
+    - name: Check PF status
+      command: /sbin/pfctl -s info
+      environment:
+        LC_ALL: C
+      register: pf_status
+      changed_when: false
+      failed_when: >-
+        pf_status.rc != 0 or
+        not (pf_status.stdout is search('(?m)^Status: (Enabled|Disabled)( |$)'))
+
+    - name: Start PF only when disabled
+      command: service pf start
+      when: >-
+        pf_status.stdout is search('(?m)^Status: Disabled( |$)')
+      register: pf_start
+
+    - name: Verify PF is enabled after starting
+      command: service pf status
+      changed_when: false
+      when: pf_start is changed
 
 - import_role:
     name: jail

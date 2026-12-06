@@ -56,6 +56,10 @@ pkg:
   - curl
   - dhcp6
 
+# Ingress services have targeted handlers; generic file/rc.conf changes must
+# not interrupt existing connections or release the WAN IPv6 lease.
+jail_default_notify: []
+
 files:
   - src: acme-dns-auth.py
     dest: /usr/local/bin/acme-dns-auth.py
@@ -68,12 +72,12 @@ files:
     mode: "0600"
   - src: etc_crontab.j2
     dest: /etc/crontab
-  - src: usr_local_etc_dhcp6c.conf.j2
-    dest: /usr/local/etc/dhcp6c.conf
 
 services:
   - nginx
-  - pf
+  # FreeBSD's PF start script flushes state even when PF is already enabled.
+  - name: pf
+    lifecycle: custom
   - dhcp6c
 
 sysctl:
@@ -83,7 +87,7 @@ sysctl:
 rc_conf: |
   gateway_enable="YES"
   dhcp6c_interfaces="epw1b"
-  dhcp6c_conf="/usr/local/etc/dhcp6c.conf"
+  dhcp6c_config="/usr/local/etc/dhcp6c.conf"
 
 nginx_presets:
   # Needs an upstream block with keepalive; the template generates it for routes using this preset

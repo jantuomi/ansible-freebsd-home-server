@@ -4,4 +4,10 @@
     state: reloaded
 
 - name: Reload pf
-  shell: pfctl -f /etc/pf.conf
+  command: service pf reload
+  when: not ansible_check_mode
+
+- name: Restart dhcp6c
+  service:
+    name: dhcp6c
+    state: restarted

@@ -1,6 +1,10 @@
-"""Custom Jinja2 filters for IPv4 address math."""
-import struct
+"""Custom Jinja2 filters for homelab provisioning."""
+import re
 import socket
+import struct
+from collections.abc import Mapping
+
+from ansible.errors import AnsibleFilterError
 
 
 def _ip_to_int(ip):
@@ -63,6 +67,24 @@ def normalize_nullfs(entries):
     return result
 
 
+def normalize_services(entries):
+    """Normalize jail services; strings use the generic jail lifecycle."""
+    result = []
+    for entry in entries:
+        if isinstance(entry, str):
+            entry = {"name": entry}
+        if not isinstance(entry, Mapping) or entry.keys() - {"name", "lifecycle"}:
+            raise AnsibleFilterError("Service must be a name or a mapping with name and optional lifecycle")
+        name = entry.get("name")
+        if not isinstance(name, str) or not re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_-]*", name):
+            raise AnsibleFilterError(f"Invalid service name: {name!r}")
+        lifecycle = entry.get("lifecycle", "standard")
+        if lifecycle not in ("standard", "custom"):
+            raise AnsibleFilterError(f"Service {name}: lifecycle must be 'standard' or 'custom'")
+        result.append({"name": name, "lifecycle": lifecycle})
+    return result
+
+
 class FilterModule(object):
     def filters(self):
         return {
@@ -73,4 +95,5 @@ class FilterModule(object):
             "ipv4_prefixlen": ipv4_prefixlen,
             "normalize_zfs": normalize_zfs,
             "normalize_nullfs": normalize_nullfs,
+            "normalize_services": normalize_services,
         }
