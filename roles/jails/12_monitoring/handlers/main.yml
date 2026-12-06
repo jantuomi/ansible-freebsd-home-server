@@ -4,3 +4,4 @@
     name: "{{ item }}"
     state: restarted
   loop: "{{ monitoring_services }}"
+  when: not (_monitoring_jail_restarted | default(false))

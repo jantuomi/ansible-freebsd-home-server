@@ -20,7 +20,7 @@ pkg:
   - postgresql18-contrib
 
 services:
-  - postgresql
+  - { name: postgresql, lifecycle: custom }
 
 pg_users:
   - immich
@@ -28,4 +28,7 @@ pg_users:
 pg_databases:
   - name: immich
     owner: immich
-    init: "CREATE EXTENSION IF NOT EXISTS vector; ALTER EXTENSION vector UPDATE;"
+    required_extensions: [vector, cube, earthdistance]
+    init: >-
+      CREATE EXTENSION IF NOT EXISTS vector; ALTER EXTENSION vector UPDATE;
+      CREATE EXTENSION IF NOT EXISTS cube; CREATE EXTENSION IF NOT EXISTS earthdistance;

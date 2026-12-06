@@ -21,6 +21,11 @@ stop_cmd="${name}_stop"
 status_cmd="${name}_status"
 
 immich_server_start() {
+    # A bootstrap jail can boot before Ansible has restored the mounts.
+    if ! missing=$(/usr/local/sbin/immich-missing-mounts '' immich-server "${immich_server_root}") || [ -n "$missing" ]; then
+        echo "Refusing to start ${name}: cannot verify required mounts. $missing" >&2
+        return 1
+    fi
     echo "Starting ${name}."
     set -a
     . ${immich_server_envfile}

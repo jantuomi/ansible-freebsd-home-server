@@ -73,15 +73,18 @@ def normalize_services(entries):
     for entry in entries:
         if isinstance(entry, str):
             entry = {"name": entry}
-        if not isinstance(entry, Mapping) or entry.keys() - {"name", "lifecycle"}:
-            raise AnsibleFilterError("Service must be a name or a mapping with name and optional lifecycle")
+        if not isinstance(entry, Mapping) or entry.keys() - {"name", "lifecycle", "rcvar"}:
+            raise AnsibleFilterError("Service must be a name or a mapping with name and optional lifecycle and rcvar")
         name = entry.get("name")
         if not isinstance(name, str) or not re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_-]*", name):
             raise AnsibleFilterError(f"Invalid service name: {name!r}")
         lifecycle = entry.get("lifecycle", "standard")
         if lifecycle not in ("standard", "custom"):
             raise AnsibleFilterError(f"Service {name}: lifecycle must be 'standard' or 'custom'")
-        result.append({"name": name, "lifecycle": lifecycle})
+        rcvar = entry.get("rcvar", f"{name}_enable")
+        if not isinstance(rcvar, str) or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", rcvar):
+            raise AnsibleFilterError(f"Service {name}: invalid rcvar {rcvar!r}; set rcvar explicitly if it differs from {name}_enable")
+        result.append({"name": name, "lifecycle": lifecycle, "rcvar": rcvar})
     return result
 
 

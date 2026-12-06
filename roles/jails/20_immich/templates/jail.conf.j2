@@ -29,10 +29,8 @@
 {% for img in oci_images %}
 
   # Mounts for {{ img.name }} rootfs
-  mount += "devfs     $path/image/{{ img.name }}/dev   devfs     rw,ruleset={{ devfs_ruleset }}   0   0";
-  mount += "linprocfs $path/image/{{ img.name }}/proc  linprocfs rw             0   0";
-  mount += "linsysfs  $path/image/{{ img.name }}/sys   linsysfs  rw             0   0";
-  mount += "tmpfs     $path/image/{{ img.name }}/tmp   tmpfs     rw             0   0";
-  mount += "tmpfs     $path/image/{{ img.name }}/run   tmpfs     rw             0   0";
+{% for mount in immich_rootfs_mounts %}
+  mount += "{{ mount.fs }} $path/image/{{ img.name }}/{{ mount.dir }} {{ mount.fs }} rw{% if mount.fs == "devfs" %},ruleset={{ devfs_ruleset }}{% endif %} 0 0";
+{% endfor %}
 {% endfor %}
 }

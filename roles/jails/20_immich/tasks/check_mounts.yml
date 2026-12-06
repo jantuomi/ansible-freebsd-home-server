@@ -1,0 +1,13 @@
+- name: Find missing or incorrect Immich mounts on the jail host
+  command:
+    argv:
+      - /bin/sh
+      - -c
+      - "{{ lookup('template', jail_role_dir ~ '/templates/missing_mounts.sh.j2') }}"
+      - immich-missing-mounts
+      - "/usr/local/jails/containers/{{ jail_name }}"
+    expand_argument_vars: false
+  register: _immich_missing_mounts
+  changed_when: false
+  check_mode: false
+  delegate_to: "{{ jail_delegate_host }}"

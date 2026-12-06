@@ -112,6 +112,10 @@
     - _monitoring_missing_mounts | length > 0
     - not ansible_check_mode
 
+- name: Record whether monitoring services were started by the jail restart
+  set_fact:
+    _monitoring_jail_restarted: "{{ (_monitoring_missing_mounts | length > 0) and not ansible_check_mode }}"
+
 - name: Read applied monitoring mounts
   command: mount -p
   delegate_to: "{{ jail_delegate_host }}"

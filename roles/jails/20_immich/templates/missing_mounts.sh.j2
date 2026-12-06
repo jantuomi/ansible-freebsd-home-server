@@ -1,0 +1,30 @@
+#!/bin/sh
+# Host checks pass a jail root; rc.d checks pass an image and its chroot.
+jail_root=${1-}
+image=${2-}
+image_root=${3-}
+mounts=$(mount -p 2>/dev/null) || exit 1
+printf '%s\n' "$mounts" | awk -v jail_root="$jail_root" -v image="$image" -v image_root="$image_root" '
+  {
+    count = split($4, options, ",")
+    for (i = 1; i <= count; i++) live[$1, $2, $3, options[i]] = 1
+  }
+  function require_mount(src, dst, fs, mode,    path, root) {
+    path = jail_root dst
+    if (image != "") {
+      root = "/image/" image "/"
+      if (index(dst, root) != 1) return
+      path = image_root "/" substr(dst, length(root) + 1)
+    }
+    if (!((src, path, fs, mode) in live)) print path " (" mode " " fs " from " src ")"
+  }
+  END {
+{% for mount in nullfs | default([]) | normalize_nullfs %}
+    require_mount({{ mount.src | to_json }}, {{ mount.dst | to_json }}, "nullfs", {{ mount.mode | default('rw') | to_json }})
+{% endfor %}
+{% for img in oci_images %}
+{% for mount in immich_rootfs_mounts %}
+    require_mount("{{ mount.fs }}", "/image/{{ img.name }}/{{ mount.dir }}", "{{ mount.fs }}", "rw")
+{% endfor %}
+{% endfor %}
+  }'

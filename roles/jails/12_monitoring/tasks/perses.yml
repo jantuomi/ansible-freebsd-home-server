@@ -11,7 +11,7 @@
 
 - name: Verify Perses target architecture
   assert:
-    that: _perses_machine.stdout in ['amd64', 'aarch64']
+    that: _perses_machine.stdout in ['amd64', 'aarch64', 'arm64']
     fail_msg: "No configured Perses Linux release for {{ _perses_machine.stdout }}."
 
 - name: Set Perses release paths
@@ -19,7 +19,7 @@
     _perses_archive: "perses_{{ perses_version }}_linux_{{ _linux_arch }}.tar.gz"
     _perses_extract_dir: "/var/cache/perses/{{ perses_version }}_linux_{{ _linux_arch }}"
   vars:
-    _linux_arch: "{{ {'amd64': 'amd64', 'aarch64': 'arm64'}[_perses_machine.stdout] }}"
+    _linux_arch: "{{ {'amd64': 'amd64', 'aarch64': 'arm64', 'arm64': 'arm64'}[_perses_machine.stdout] }}"
 
 - name: Create Perses group
   group:

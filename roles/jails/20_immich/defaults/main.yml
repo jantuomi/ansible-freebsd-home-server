@@ -1,5 +1,14 @@
 userland: "15.1-minimal-jail"
 immich_version: "v3.4.2"
+umoci_version: "v0.6.0"
+
+# Mounts needed by each Linux rootfs, in addition to its persistent volumes.
+immich_rootfs_mounts:
+  - { dir: dev, fs: devfs }
+  - { dir: proc, fs: linprocfs }
+  - { dir: sys, fs: linsysfs }
+  - { dir: tmp, fs: tmpfs }
+  - { dir: run, fs: tmpfs }
 
 # Changing the image version recreates the jail (see jail role), so images are
 # only ever extracted into a fresh clone.
@@ -32,10 +41,7 @@ pkg:
   - skopeo
   # umoci is a statically linked Linux binary, fetched by setup task
 
-services: []
-
-# immich services are started by the jail role's own tasks, not the
-# generic service loop, so only the enable flags live here.
-rc_conf: |
-  immich_server_enable="YES"
-  immich_ml_enable="YES"
+# The services start with the jail after the image mounts are in place.
+services:
+  - { name: immich_server, lifecycle: custom }
+  - { name: immich_ml, lifecycle: custom }

@@ -44,34 +44,27 @@ pkg:
   - alertmanager
   - fluent-bit
 
-services: []
+services:
+  - { name: victoria-metrics, lifecycle: custom, rcvar: victoria_metrics_enable }
+  - { name: victoria_logs, lifecycle: custom }
+  - { name: alertmanager, lifecycle: custom }
+  - { name: vmalert, lifecycle: custom }
+  - { name: vmalert_logs, lifecycle: custom }
+  - { name: fluent-bit, lifecycle: custom, rcvar: fluent_bit_enable }
+  - { name: perses, lifecycle: custom }
 
-monitoring_services:
-  - victoria-metrics
-  - victoria_logs
-  - alertmanager
-  - vmalert
-  - vmalert_logs
-  - fluent-bit
-  - perses
+monitoring_services: "{{ services | normalize_services | selectattr('lifecycle', 'equalto', 'custom') | map(attribute='name') | list }}"
 
 rc_conf: |
-  victoria_metrics_enable="YES"
   victoria_metrics_args="-storageDataPath=/var/db/victoria-metrics -retentionPeriod=1 -httpListenAddr={{ jail_ips[jail_name] }}:8428 -promscrape.config=/usr/local/etc/victoria-metrics-promscrape.yml"
-  victoria_logs_enable="YES"
   victoria_logs_args="-storageDataPath=/var/db/victoria-logs -retentionPeriod=31d -httpListenAddr=0.0.0.0:9428"
-  alertmanager_enable="YES"
   alertmanager_args="--web.listen-address=0.0.0.0:9093 --web.external-url=http://{{ jail_ips[jail_name] }}:9093 --cluster.listen-address="
-  vmalert_enable="YES"
   vmalert_args="-rule=/usr/local/etc/vmalert/rules.yml -datasource.url=http://{{ jail_ips[jail_name] }}:8428 -notifier.url=http://{{ jail_ips[jail_name] }}:9093 -remoteWrite.url=http://{{ jail_ips[jail_name] }}:8428 -remoteRead.url=http://{{ jail_ips[jail_name] }}:8428 -httpListenAddr={{ jail_ips[jail_name] }}:8880 -external.url=http://{{ jail_ips[jail_name] }}:8880"
-  vmalert_logs_enable="YES"
   vmalert_logs_args="-rule=/usr/local/etc/vmalert/log-rules.yml -rule.evalDelay=5s -datasource.url=http://{{ jail_ips[jail_name] }}:9428 -notifier.url=http://{{ jail_ips[jail_name] }}:9093 -remoteWrite.url=http://{{ jail_ips[jail_name] }}:8428 -remoteRead.url=http://{{ jail_ips[jail_name] }}:8428 -httpListenAddr={{ jail_ips[jail_name] }}:8881 -external.url=http://{{ jail_ips[jail_name] }}:8881"
-  fluent_bit_enable="YES"
   fluent_bit_config="/usr/local/etc/fluent-bit/fluent-bit.conf"
   fluent_bit_user="root"
   fluent_bit_group="wheel"
   fluent_bit_env="TZ=Europe/Helsinki"
-  perses_enable="YES"
   perses_args="--config=/usr/local/etc/perses/config.yaml --web.listen-address={{ jail_ips[jail_name] }}:8080"
 
 files:

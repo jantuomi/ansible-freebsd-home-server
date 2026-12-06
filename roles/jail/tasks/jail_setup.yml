@@ -110,15 +110,15 @@
   failed_when: false
   changed_when: false
   until: _jail_dying.rc != 0
-  retries: 15
-  delay: 2
+  retries: 30
+  delay: 3
   when: _migrate
   delegate_to: "{{ jail_delegate_host }}"
 
 - name: "Assert {{ jail_name }} jail is gone"
   assert:
     that: _jail_dying.rc != 0
-    fail_msg: "Jail {{ jail_name }} is still dying after 30s. Check 'jls -d' on the host."
+    fail_msg: "Jail {{ jail_name }} is still dying after waiting for jail shutdown. Check 'jls -d' on the host."
   when: _migrate
 
 - name: "Unmount any remaining mounts inside {{ jail_name }} container"
@@ -219,7 +219,15 @@
   when: _fresh_clone
   delegate_to: "{{ jail_delegate_host }}"
 
+- name: Check for existing role-managed jail configuration
+  stat:
+    path: "/etc/jail.conf.d/{{ jail_name }}.conf"
+  register: _existing_jail_conf
+  when: jail_preserve_existing_conf | default(false) and not _fresh_clone
+  delegate_to: "{{ jail_delegate_host }}"
+
 - name: "Deploy jail.conf.d/{{ jail_name }}.conf"
+  when: not (_existing_jail_conf.stat.exists | default(false))
   template:
     src: jail_conf.j2
     dest: "/etc/jail.conf.d/{{ jail_name }}.conf"
@@ -358,7 +366,7 @@
     marker: "# {mark} ANSIBLE MANAGED BLOCK"
     block: |
       {% for svc in services | default([]) | normalize_services %}
-      {{ svc.name }}_enable="YES"
+      {{ svc.rcvar }}="YES"
       {% endfor %}
       {{ rc_conf | default('') }}
   notify: "{{ jail_default_notify | default(['Restart jail services']) }}"
