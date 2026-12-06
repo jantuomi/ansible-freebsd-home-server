@@ -1,0 +1,18 @@
+userland: "15.1-minimal-jail"
+
+zfs:
+  - name: nutritrace_data
+
+nullfs:
+  - src: nutritrace_data
+    dst: /var/db/nutritrace
+
+pkg:
+  # Node.js needs libexecinfo.so.1 on the minimal jail image.
+  - FreeBSD-libexecinfo
+
+pkg_custom:
+  - nutritrace
+
+services:
+  - nutritrace
